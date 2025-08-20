@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cuộc Đua Từ Vựng Xuyên Màn Đêm</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap');
+        :root {
+            --bg-color: #0d0221;
+            --primary-color: #0f3460;
+            --secondary-color: #16213e;
+            --accent-color: #e94560;
+            --glow-color: #00f6ff;
+            --text-color: #f5f5f5;
+            --correct-color: #4caf50;
+            --wrong-color: #f44336;
+        }
+        body {
+            font-family: 'Orbitron', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            perspective: 1000px;
+            overflow: hidden;
+        }
+        .game-container {
+            width: 90%;
+            max-width: 800px;
+            background: var(--secondary-color);
+            border: 3px solid var(--glow-color);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 0 25px var(--glow-color), 0 0 50px var(--primary-color) inset;
+            text-align: center;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.5s;
+        }
+        .hidden { display: none !important; }
+        #start-screen h1 {
+            font-size: 3rem; color: var(--glow-color);
+            text-shadow: 0 0 10px var(--glow-color);
+            margin-bottom: 20px;
+        }
+        #start-screen p { font-size: 1.2rem; margin-bottom: 30px; }
+        .btn {
+            background: var(--accent-color); color: var(--text-color);
+            border: none; padding: 15px 30px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.5rem; font-weight: 700;
+            border-radius: 10px; cursor: pointer;
+            text-transform: uppercase;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 15px var(--accent-color);
+        }
+        .btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 25px var(--accent-color), 0 0 40px var(--accent-color);
+        }
+        #game-header {
+            display: flex; justify-content: space-between;
+            align-items: center; margin-bottom: 20px;
+            font-size: 1.5rem;
+        }
+        #score-display, #round-display {
+            background: var(--primary-color);
+            padding: 10px 20px; border-radius: 8px;
+            border: 2px solid var(--glow-color);
+            box-shadow: 0 0 10px var(--glow-color) inset;
+        }
+        #progress-bar-container {
+            width: 100%; height: 20px;
+            background-color: var(--primary-color);
+            border-radius: 10px; border: 2px solid var(--glow-color);
+            margin-bottom: 25px; overflow: hidden;
+        }
+        #progress-bar {
+            width: 0%; height: 100%;
+            background: linear-gradient(90deg, var(--accent-color), var(--glow-color));
+            border-radius: 8px;
+            transition: width 0.5s ease-in-out;
+        }
+        #question-image {
+            max-width: 80%; max-height: 250px;
+            border-radius: 15px; border: 3px solid var(--glow-color);
+            margin-bottom: 20px; box-shadow: 0 0 15px var(--glow-color);
+        }
+        #question-text { font-size: 1.8rem; margin-bottom: 25px; min-height: 60px; }
+        #answer-buttons {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 15px;
+        }
+        .answer-btn {
+            background-color: var(--primary-color);
+            border: 2px solid var(--glow-color); color: var(--text-color);
+            padding: 15px; border-radius: 10px;
+            font-size: 1.2rem; cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .answer-btn:hover:not(:disabled) {
+            background-color: var(--glow-color); color: var(--bg-color);
+        }
+        .answer-btn.correct { background-color: var(--correct-color); border-color: #fff; animation: correct-pulse 0.5s; }
+        .answer-btn.wrong { background-color: var(--wrong-color); border-color: #fff; }
+        .answer-btn:disabled { cursor: not-allowed; opacity: 0.7; }
+        #end-screen h2 { font-size: 2.5rem; color: var(--glow-color); margin-bottom: 15px; }
+        #end-screen p { font-size: 1.5rem; margin-bottom: 25px; }
+        @keyframes correct-pulse { 0%{transform:scale(1);}50%{transform:scale(1.1);}100%{transform:scale(1);} }
+        .shake { animation: shake 0.5s; }
+        @keyframes shake { 0%,100%{transform:translateX(0);}20%,60%{transform:translateX(-10px);}40%,80%{transform:translateX(10px);} }
+    </style>
+</head>
+<body>
+    <div class="game-container" id="game-container">
+        <div id="start-screen">
+            <h1>CUỘC ĐUA TỪ VỰNG</h1>
+            <p>Vượt qua 3 chặng đua bằng cách trả lời đúng các câu hỏi về giao thông. Bạn đã sẵn sàng để nhấn ga chưa?</p>
+            <button class="btn" id="start-btn">Bắt Đầu!</button>
+        </div>
+        <div id="game-screen" class="hidden">
+            <div id="game-header">
+                <div id="round-display">Vòng 1</div>
+                <div id="score-display">Điểm: 0</div>
+            </div>
+            <div id="progress-bar-container"><div id="progress-bar"></div></div>
+            <img id="question-image" src="" alt="Hình ảnh câu hỏi">
+            <p id="question-text">Câu hỏi sẽ hiện ở đây...</p>
+            <div id="answer-buttons"></div>
+        </div>
+        <div id="end-screen" class="hidden">
+            <h2>HOÀN THÀNH CUỘC ĐUA!</h2>
+            <p id="final-score">Tổng điểm của bạn là: 0</p>
+            <p id="end-message">Bạn là một tay đua cừ khôi!</p>
+            <button class="btn" id="restart-btn">Chơi Lại</button>
+        </div>
+    </div>
+
+    <script>
+        // DỮ LIỆU TRÒ CHƠI
+        const questions = [
+            { round:1,image:"https://i.imgur.com/u37Bq2C.png",question:"What is this?",answers:[{text:"Car",correct:false},{text:"Bus",correct:false},{text:"Bicycle",correct:true},{text:"Motorbike",correct:false}]},
+            { round:1,image:"https://i.imgur.com/0i1aF3D.png",question:"This sign means...",answers:[{text:"No parking",correct:false},{text:"No entry",correct:true},{text:"Hospital ahead",correct:false},{text:"School ahead",correct:false}]},
+            { round:1,image:"https://i.imgur.com/8QGjJ9m.png",question:"When the light is red, you must...",answers:[{text:"Go",correct:false},{text:"Slow down",correct:false},{text:"Stop",correct:true},{text:"Turn left",correct:false}]},
+            { round:2,image:"https://i.imgur.com/2s0tBBY.png",question:"A place where you wait for a bus is a...",answers:[{text:"Airport",correct:false},{text:"Bus stop",correct:true},{text:"Station",correct:false},{text:"Pavement",correct:false}]},
+            { round:2,image:"https://i.imgur.com/o1bXg7r.png",question:"A period when traffic is very heavy is called...",answers:[{text:"Golden hour",correct:false},{text:"Free time",correct:false},{text:"Traffic light",correct:false},{text:"Rush hour",correct:true}]},
+            { round:2,image:"https://i.imgur.com/E1i01yY.png",question:"People walk on the...",answers:[{text:"Road",correct:false},{text:"Pavement",correct:true},{text:"Traffic jam",correct:false},{text:"Roundabout",correct:false}]},
+            { round:3,image:"https://i.imgur.com/0Lq75XG.png",question:"If you ride a motorbike, you must wear a...",answers:[{text:"Hat",correct:false},{text:"Helmet",correct:true},{text:"Cap",correct:false},{text:"Mask",correct:false}]},
+            { round:3,image:"https://i.imgur.com/D4sXv1k.png",question:"You should cross the street at the...",answers:[{text:"Zebra crossing",correct:true},{text:"Lane divider",correct:false},{text:"Intersection",correct:false},{text:"Highway",correct:false}]},
+            { round:3,image:"https://i.imgur.com/v8tT4jG.png",question:"For safety, everyone in a car must fasten their...",answers:[{text:"Backpack",correct:false},{text:"Jacket",correct:false},{text:"Seatbelt",correct:true},{text:"Shoes",correct:false}]}
+        ];
+
+        // ÂM THANH TRÒ CHƠI
+        let audioContext;
+        function initAudio() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+        function playSound(type) {
+            if (!audioContext) return;
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+
+            if (type === 'correct') {
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(600, audioContext.currentTime);
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                oscillator.frequency.exponentialRampToValueAtTime(1200, audioContext.currentTime + 0.1);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.2);
+            } else if (type === 'wrong') {
+                oscillator.type = 'square';
+                oscillator.frequency.setValueAtTime(200, audioContext.currentTime);
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                oscillator.frequency.exponentialRampToValueAtTime(100, audioContext.currentTime + 0.2);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.2);
+            } else if (type === 'start') {
+                oscillator.type = 'triangle';
+                oscillator.frequency.setValueAtTime(300, audioContext.currentTime);
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                oscillator.frequency.exponentialRampToValueAtTime(800, audioContext.currentTime + 0.3);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.4);
+            }
+
+            oscillator.start();
+            oscillator.stop(audioContext.currentTime + 0.3);
+        }
+
+        // BIẾN TRÒ CHƠI
+        const startBtn = document.getElementById('start-btn');
+        const restartBtn = document.getElementById('restart-btn');
+        const startScreen = document.getElementById('start-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const endScreen = document.getElementById('end-screen');
+        const gameContainer = document.getElementById('game-container');
+        const scoreDisplay = document.getElementById('score-display');
+        const roundDisplay = document.getElementById('round-display');
+        const progressBar = document.getElementById('progress-bar');
+        const questionImage = document.getElementById('question-image');
+        const questionText = document.getElementById('question-text');
+        const answerButtons = document.getElementById('answer-buttons');
+        const finalScore = document.getElementById('final-score');
+        const endMessage = document.getElementById('end-message');
+
+        let currentQuestionIndex, score, combo;
+
+        // HÀM TRÒ CHƠI
+        function startGame() {
+            initAudio();
+            playSound('start');
+            currentQuestionIndex = 0;
+            score = 0;
+            combo = 0;
+            startScreen.classList.add('hidden');
+            endScreen.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+            updateScoreDisplay();
+            setNextQuestion();
+        }
+        function setNextQuestion() {
+            resetState();
+            if (currentQuestionIndex < questions.length) {
+                showQuestion(questions[currentQuestionIndex]);
+            } else {
+                endGame();
+            }
+        }
+        function showQuestion(q) {
+            const progressPercentage = (currentQuestionIndex / questions.length) * 100;
+            progressBar.style.width = `${progressPercentage}%`;
+            roundDisplay.innerText = `Vòng ${q.round}`;
+            questionImage.src = q.image;
+            questionText.innerText = q.question;
+            q.answers.forEach(answer => {
+                const button = document.createElement('button');
+                button.innerText = answer.text;
+                button.classList.add('answer-btn');
+                if (answer.correct) button.dataset.correct = answer.correct;
+                button.addEventListener('click', selectAnswer);
+                answerButtons.appendChild(button);
+            });
+        }
+        function resetState() {
+            while (answerButtons.firstChild) {
+                answerButtons.removeChild(answerButtons.firstChild);
+            }
+            gameContainer.classList.remove('shake');
+        }
+        function selectAnswer(e) {
+            const selectedButton = e.target;
+            const correct = selectedButton.dataset.correct === 'true';
+            if (correct) {
+                playSound('correct');
+                combo++;
+                let points = 100 + (combo * 20);
+                score += points;
+                selectedButton.classList.add('correct');
+            } else {
+                playSound('wrong');
+                combo = 0;
+                score -= 20;
+                if (score < 0) score = 0;
+                selectedButton.classList.add('wrong');
+                gameContainer.classList.add('shake');
+            }
+            updateScoreDisplay();
+            Array.from(answerButtons.children).forEach(button => {
+                if (button.dataset.correct === 'true' && !correct) button.classList.add('correct');
+                button.disabled = true;
+            });
+            setTimeout(() => { currentQuestionIndex++; setNextQuestion(); }, 1500);
+        }
+        function updateScoreDisplay() { scoreDisplay.innerText = `Điểm: ${score}`; }
+        function endGame() {
+            progressBar.style.width = '100%';
+            gameScreen.classList.add('hidden');
+            endScreen.classList.remove('hidden');
+            finalScore.innerText = `Tổng điểm của bạn là: ${score}`;
+            if (score >= 900) endMessage.innerText = "Tuyệt đỉnh! Bạn là một tay đua vô địch!";
+            else if (score >= 600) endMessage.innerText = "Rất tốt! Bạn có tố chất của một tay đua cừ khôi!";
+            else endMessage.innerText = "Khá lắm! Hãy luyện tập thêm để trở thành nhà vô địch nhé!";
+        }
+
+        // SỰ KIỆN
+        startBtn.addEventListener('click', startGame);
+        restartBtn.addEventListener('click', startGame);
+    </script>
+</body>
+</html>
